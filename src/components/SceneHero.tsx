@@ -11,17 +11,16 @@ import { useQualityTier } from "@/hooks/useQualityTier";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger, useGSAP);
+  ScrollTrigger.config({ ignoreMobileResize: true });
 }
 
 export function SceneHero() {
   const tier = useQualityTier();
   const { scrollTo } = useSmoothScroll();
   const sectionRef = useRef<HTMLElement>(null);
-  const mediaRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const scrimRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
-  const ctaRef = useRef<HTMLDivElement>(null);
   const [videoReady, setVideoReady] = useState(false);
 
   const isScrollDriven = tier !== "fallback";
@@ -41,33 +40,29 @@ export function SceneHero() {
 
   useGSAP(
     () => {
-      if (!isScrollDriven || !sectionRef.current) {
+      if (!isScrollDriven) {
+        return;
+      }
+
+      const nextScene = document.getElementById("escena-recuerdos");
+      if (!nextScene) {
         return;
       }
 
       const tl = gsap.timeline({
         scrollTrigger: {
-          trigger: sectionRef.current,
-          start: "top top",
-          end: "bottom bottom",
-          scrub: 0.8,
+          trigger: nextScene,
+          start: "top bottom",
+          end: "top top",
+          scrub: 0.6,
         },
       });
-
-      if (mediaRef.current) {
-        tl.fromTo(
-          mediaRef.current,
-          { scale: 1 },
-          { scale: 1.12, ease: "none" },
-          0,
-        );
-      }
 
       if (scrimRef.current) {
         tl.fromTo(
           scrimRef.current,
           { opacity: 0 },
-          { opacity: 0.46, ease: "none" },
+          { opacity: 0.36, ease: "none" },
           0,
         );
       }
@@ -75,17 +70,8 @@ export function SceneHero() {
       if (headerRef.current) {
         tl.fromTo(
           headerRef.current,
-          { yPercent: 0, opacity: 1 },
-          { yPercent: -14, opacity: 0.12, ease: "none" },
-          0,
-        );
-      }
-
-      if (ctaRef.current) {
-        tl.fromTo(
-          ctaRef.current,
           { y: 0, opacity: 1 },
-          { y: 18, opacity: 0, ease: "none" },
+          { y: -28, opacity: 0.25, ease: "none" },
           0,
         );
       }
@@ -98,48 +84,41 @@ export function SceneHero() {
       id="escena-hero"
       ref={sectionRef}
       aria-label="Portada de invitación XV Años de María José"
-      className={`relative z-10 w-full touch-pan-y ${
-        isScrollDriven ? "h-[200dvh]" : "h-dvh"
-      }`}
+      className={`${
+        isScrollDriven ? "sticky top-0" : "relative"
+      } z-10 h-[100lvh] w-full bg-ivory touch-pan-y`}
     >
-      <div
-        className={`${
-          isScrollDriven ? "sticky top-0" : "relative"
-        } h-dvh w-full overflow-hidden bg-ivory`}
-      >
-        <div
-          ref={mediaRef}
-          className="absolute inset-0 h-full w-full origin-center will-change-transform"
-        >
-          <Image
-            src="/mobile/hero-poster.webp"
-            alt="Arco de piedra caliza con tiara sobre seda champán y pedestal"
-            fill
-            priority
-            fetchPriority="high"
-            sizes="(max-width: 430px) 100vw, 430px"
-            className="object-cover object-center select-none"
-          />
+      <div className="sticky top-0 h-[100lvh] w-full overflow-hidden bg-ivory">
+        <Image
+          src="/mobile/hero-poster.webp"
+          alt="Arco de piedra caliza con tiara sobre seda champán y pedestal"
+          fill
+          priority
+          fetchPriority="high"
+          loading="eager"
+          decoding="sync"
+          sizes="(max-width: 430px) 100vw, 430px"
+          className="object-cover object-center select-none"
+        />
 
-          {isScrollDriven ? (
-            <video
-              ref={videoRef}
-              src="/mobile/hero-loop.mp4"
-              poster="/mobile/hero-poster.webp"
-              autoPlay
-              muted
-              loop
-              playsInline
-              preload="auto"
-              aria-hidden="true"
-              onLoadedData={() => setVideoReady(true)}
-              onPlaying={() => setVideoReady(true)}
-              className={`pointer-events-none absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-700 ${
-                videoReady ? "opacity-100" : "opacity-0"
-              }`}
-            />
-          ) : null}
-        </div>
+        {isScrollDriven ? (
+          <video
+            ref={videoRef}
+            src="/mobile/hero-loop.mp4"
+            poster="/mobile/hero-poster.webp"
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="auto"
+            aria-hidden="true"
+            onLoadedData={() => setVideoReady(true)}
+            onPlaying={() => setVideoReady(true)}
+            className={`pointer-events-none absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-700 ${
+              videoReady ? "opacity-100" : "opacity-0"
+            }`}
+          />
+        ) : null}
 
         <div
           aria-hidden="true"
@@ -149,13 +128,13 @@ export function SceneHero() {
         <div
           ref={scrimRef}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-[8] bg-[#1F1812] opacity-0 will-change-opacity"
+          className="pointer-events-none absolute inset-0 z-[8] bg-[#1F1812] opacity-0"
         />
 
-        <div className="relative z-10 flex h-full w-full flex-col items-center justify-between px-5 pt-[3dvh] pb-[4.2dvh] text-center">
+        <div className="relative z-10 flex h-[100svh] max-h-[100lvh] w-full flex-col items-center justify-between px-5 pt-[3svh] pb-[4.2svh] text-center">
           <header
             ref={headerRef}
-            className="flex w-full max-w-[360px] flex-col items-center will-change-transform"
+            className="flex w-full max-w-[360px] flex-col items-center"
           >
             <EditorialMonogram size="hero" priority />
 
@@ -182,10 +161,7 @@ export function SceneHero() {
             </p>
           </header>
 
-          <div
-            ref={ctaRef}
-            className="flex w-full justify-center will-change-transform"
-          >
+          <div className="flex w-full justify-center">
             <button
               id="cta-ver-ubicaciones"
               type="button"

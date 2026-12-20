@@ -25,6 +25,8 @@ export function EditorialMonogram({
         alt="Monograma MJ de María José"
         fill
         priority={priority}
+        loading="eager"
+        decoding="sync"
         sizes="120px"
         className="object-contain select-none"
       />

@@ -5,8 +5,8 @@ import { SceneClosing } from "@/components/SceneClosing";
 
 export default function Home() {
   return (
-    <div className="min-h-dvh w-full bg-champagne">
-      <main className="relative mx-auto w-full max-w-[430px] overflow-x-clip bg-ivory shadow-2xl touch-pan-y">
+    <div className="min-h-[100lvh] w-full bg-champagne">
+      <main className="relative mx-auto w-full max-w-[430px] overflow-x-clip bg-champagne shadow-2xl touch-pan-y">
         <SceneHero />
         <SceneMemories />
         <SceneCeremony />

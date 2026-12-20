@@ -94,17 +94,3 @@ html.lenis body {
     0% 91%, 0.6% 79%, 0% 67%, 0.5% 55%, 0% 42%, 0.6% 30%, 0% 18%, 0.5% 8%
   );
 }
-
-.scene-feather-top {
-  --top-feather: 0%;
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    black var(--top-feather)
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    black var(--top-feather)
-  );
-}

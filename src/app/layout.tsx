@@ -24,14 +24,17 @@ export const metadata: Metadata = {
   description:
     "16 de Enero, 2027 · San Mateo Ayecac, Tlaxcala. Te esperamos para celebrar juntos.",
   openGraph: {
+    type: "website",
+    url: "https://xv-maria-jose-psi.vercel.app",
+    locale: "es_MX",
     title: "María José — Mis XV Años",
     description:
       "16 de Enero, 2027 · San Mateo Ayecac, Tlaxcala. Te esperamos para celebrar juntos.",
-    locale: "es_MX",
-    type: "website",
     images: [
       {
-        url: "/brand/og-share.jpg",
+        url: "https://xv-maria-jose-psi.vercel.app/brand/og-share.jpg",
+        secureUrl: "https://xv-maria-jose-psi.vercel.app/brand/og-share.jpg",
+        type: "image/jpeg",
         width: 1200,
         height: 630,
         alt: "Invitación XV Años de María José",
@@ -45,7 +48,7 @@ export const metadata: Metadata = {
       "16 de Enero, 2027 · San Mateo Ayecac, Tlaxcala. Te esperamos para celebrar juntos.",
     images: [
       {
-        url: "/brand/og-share.jpg",
+        url: "https://xv-maria-jose-psi.vercel.app/brand/og-share.jpg",
         width: 1200,
         height: 630,
         alt: "Invitación XV Años de María José",
