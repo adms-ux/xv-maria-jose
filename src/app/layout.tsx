@@ -19,14 +19,38 @@ const jost = Jost({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://TU-DOMINIO.vercel.app"),
   title: "María José Meza Solís — Mis XV Años",
   description:
-    "Invitación digital de los XV Años de María José Meza Solís. 16 de Enero, 2027 en San Mateo Ayecac, Tlaxcala.",
+    "16 de Enero, 2027 · San Mateo Ayecac, Tlaxcala. Te esperamos para celebrar juntos.",
   openGraph: {
-    title: "María José Meza Solís — Mis XV Años",
-    description: "16 de Enero, 2027 · San Mateo Ayecac, Tlaxcala",
+    title: "María José — Mis XV Años",
+    description:
+      "16 de Enero, 2027 · San Mateo Ayecac, Tlaxcala. Te esperamos para celebrar juntos.",
     locale: "es_MX",
     type: "website",
+    images: [
+      {
+        url: "/brand/og-share.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Invitación XV Años de María José",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "María José — Mis XV Años",
+    description:
+      "16 de Enero, 2027 · San Mateo Ayecac, Tlaxcala. Te esperamos para celebrar juntos.",
+    images: [
+      {
+        url: "/brand/og-share.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Invitación XV Años de María José",
+      },
+    ],
   },
 };
 
