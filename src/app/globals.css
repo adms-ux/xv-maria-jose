@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+:root {
+  /* Paleta 60-30-10 */
+  --color-ivory: #F8F4EC;
+  --color-champagne: #ECE3D3;
+  --color-ebony: #231D18;
+  --color-stone: #5C5044;
+  --color-gold-antique: #7F5D22;
+  --color-gold-champagne: #C6A464;
+
+  /* Tokens semanticos */
+  --background: var(--color-champagne);
+  --surface: var(--color-ivory);
+  --foreground: var(--color-ebony);
+  --foreground-muted: var(--color-stone);
+  --accent-primary: var(--color-gold-antique);
+  --accent-hairline: var(--color-gold-champagne);
+}
+
+@theme inline {
+  --color-ivory: var(--color-ivory);
+  --color-champagne: var(--color-champagne);
+  --color-ebony: var(--color-ebony);
+  --color-stone: var(--color-stone);
+  --color-gold-antique: var(--color-gold-antique);
+  --color-gold-champagne: var(--color-gold-champagne);
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-foreground-muted: var(--foreground-muted);
+  --color-accent-primary: var(--accent-primary);
+  --color-accent-hairline: var(--accent-hairline);
+  --font-display: var(--font-cormorant), Georgia, serif;
+  --font-sans: var(--font-jost), system-ui, sans-serif;
+}
+
+html {
+  background-color: var(--color-champagne);
+  color: var(--color-ebony);
+}
+
+body {
+  background-color: var(--color-champagne);
+  color: var(--color-ebony);
+  font-family: var(--font-jost), system-ui, sans-serif;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+
+.lenis [data-lenis-prevent],
+.lenis [data-lenis-prevent-wheel],
+.lenis [data-lenis-prevent-touch],
+.lenis [data-lenis-prevent-keyboard],
+.lenis [data-lenis-prevent-vertical],
+.lenis [data-lenis-prevent-horizontal] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
+.lenis.lenis-autoToggle {
+  transition-property: overflow;
+  transition-duration: 1ms;
+  transition-behavior: allow-discrete;
+}
