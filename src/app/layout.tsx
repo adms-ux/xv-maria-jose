@@ -19,7 +19,7 @@ const jost = Jost({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://TU-DOMINIO.vercel.app"),
+  metadataBase: new URL("https://xv-maria-jose-psi.vercel.app"),
   title: "María José Meza Solís — Mis XV Años",
   description:
     "16 de Enero, 2027 · San Mateo Ayecac, Tlaxcala. Te esperamos para celebrar juntos.",
