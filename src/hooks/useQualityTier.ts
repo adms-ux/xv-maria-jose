@@ -30,9 +30,10 @@ function getNetworkConnection(): NetworkInformationLike | undefined {
 
 export function detectQualityTier(): QualityTier {
   if (typeof window === "undefined" || typeof navigator === "undefined") {
-    return "fallback";
+    return "medium";
   }
 
+  // Fallback is strictly reserved for explicit user accessibility or data-saver preferences.
   if (window.matchMedia(REDUCED_MOTION_QUERY).matches) {
     return "fallback";
   }
@@ -45,29 +46,11 @@ export function detectQualityTier(): QualityTier {
   }
 
   const effectiveType = connection?.effectiveType;
-  if (effectiveType === "slow-2g" || effectiveType === "2g") {
-    return "fallback";
-  }
-
-  const hardwareConcurrency = nav.hardwareConcurrency;
   if (
-    typeof hardwareConcurrency === "number" &&
-    hardwareConcurrency > 0 &&
-    hardwareConcurrency <= 4
+    effectiveType === "slow-2g" ||
+    effectiveType === "2g" ||
+    effectiveType === "3g"
   ) {
-    return "fallback";
-  }
-
-  const deviceMemory = nav.deviceMemory;
-  if (
-    typeof deviceMemory === "number" &&
-    deviceMemory > 0 &&
-    deviceMemory <= 4
-  ) {
-    return "fallback";
-  }
-
-  if (effectiveType === "3g") {
     return "medium";
   }
 
@@ -79,12 +62,20 @@ export function detectQualityTier(): QualityTier {
     return "medium";
   }
 
+  const hardwareConcurrency = nav.hardwareConcurrency;
   if (
     typeof hardwareConcurrency === "number" &&
-    hardwareConcurrency > 4 &&
-    hardwareConcurrency <= 6 &&
+    hardwareConcurrency > 0 &&
+    hardwareConcurrency <= 4
+  ) {
+    return "medium";
+  }
+
+  const deviceMemory = nav.deviceMemory;
+  if (
     typeof deviceMemory === "number" &&
-    deviceMemory < 8
+    deviceMemory > 0 &&
+    deviceMemory <= 4
   ) {
     return "medium";
   }
@@ -114,7 +105,7 @@ function subscribe(onStoreChange: () => void): () => void {
 }
 
 function getServerSnapshot(): QualityTier {
-  return "fallback";
+  return "medium";
 }
 
 export function useQualityTier(): QualityTier {

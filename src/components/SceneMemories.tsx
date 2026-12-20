@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -17,7 +17,9 @@ interface ChildhoodPhoto {
   src: string;
   alt: string;
   hangOffsetPx: number;
+  fallbackHangOffsetPx: number;
   baseTiltDeg: number;
+  swayKeyframes: readonly [number, number, number, number];
 }
 
 const CHILDHOOD_PHOTOS: readonly ChildhoodPhoto[] = [
@@ -25,22 +27,28 @@ const CHILDHOOD_PHOTOS: readonly ChildhoodPhoto[] = [
     id: "polaroid-1",
     src: "/mobile/photo-childhood-1.webp",
     alt: "María José en su infancia con traje tradicional, trenzas y rebozo",
-    hangOffsetPx: 19,
-    baseTiltDeg: 3.2,
+    hangOffsetPx: 29,
+    fallbackHangOffsetPx: 19,
+    baseTiltDeg: 3,
+    swayKeyframes: [5.2, -4.4, 3.8, 2.4],
   },
   {
     id: "polaroid-2",
     src: "/mobile/photo-childhood-2.webp",
     alt: "Retrato de infancia de María José sonriendo con las manos en la barbilla",
-    hangOffsetPx: 26,
+    hangOffsetPx: 33,
+    fallbackHangOffsetPx: 26,
     baseTiltDeg: 0,
+    swayKeyframes: [-4.6, 5.1, -3.9, 0],
   },
   {
     id: "polaroid-3",
     src: "/mobile/photo-childhood-3.webp",
     alt: "María José en su infancia con vestido de bailarina y moños",
-    hangOffsetPx: 19,
-    baseTiltDeg: -3.2,
+    hangOffsetPx: 29,
+    fallbackHangOffsetPx: 19,
+    baseTiltDeg: -3,
+    swayKeyframes: [4.2, -5.2, 4.4, -2.4],
   },
 ];
 
@@ -95,186 +103,140 @@ function BrassClip() {
 export function SceneMemories() {
   const tier = useQualityTier();
   const sectionRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
   const bgRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
   const trackMotionRef = useRef<HTMLDivElement>(null);
-  const scrollerRef = useRef<HTMLDivElement>(null);
+  const exitScrimRef = useRef<HTMLDivElement>(null);
   const polaroidRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const lastScrollLeftRef = useRef<number>(0);
-  const swayResetTimerRef = useRef<number | null>(null);
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
 
-  useEffect(() => {
-    const scroller = scrollerRef.current;
-    if (!scroller) {
-      return;
-    }
-
-    const centeredOffset = Math.max(
-      0,
-      Math.round((scroller.scrollWidth - scroller.clientWidth) / 2),
-    );
-    scroller.scrollLeft = centeredOffset;
-    lastScrollLeftRef.current = centeredOffset;
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (swayResetTimerRef.current !== null) {
-        window.clearTimeout(swayResetTimerRef.current);
-      }
-    };
-  }, []);
+  const isScrollDriven = tier !== "fallback";
 
   useGSAP(
     () => {
-      if (tier === "fallback" || !sectionRef.current) {
+      if (!isScrollDriven || !sectionRef.current) {
         return;
       }
 
+      // Phase 1: Soft feathered rise over Scene 1 (scrollY: 0 -> 100dvh)
+      const entryTl = gsap.timeline({
+        scrollTrigger: {
+          trigger: sectionRef.current,
+          start: "top bottom",
+          end: "top top",
+          scrub: 0.8,
+        },
+      });
+
+      if (stageRef.current) {
+        entryTl.fromTo(
+          stageRef.current,
+          { "--top-feather": "16%" },
+          { "--top-feather": "0%", ease: "none" },
+          0,
+        );
+      }
+
+      if (headerRef.current) {
+        entryTl.fromTo(
+          headerRef.current,
+          { y: 32, opacity: 0.25 },
+          { y: 0, opacity: 1, ease: "none" },
+          0,
+        );
+      }
+
+      // Phase 2: Pinned 120% scroll height runway for Polaroids right-to-left glide + pendulum sway
+      const pinnedTl = gsap.timeline({
+        scrollTrigger: {
+          trigger: sectionRef.current,
+          start: "top top",
+          end: () => `+=${Math.round(window.innerHeight * 1.2)}`,
+          scrub: 0.8,
+        },
+      });
+
       if (bgRef.current) {
-        gsap.fromTo(
+        pinnedTl.fromTo(
           bgRef.current,
           { scale: 1 },
-          {
-            scale: tier === "high" ? 1.06 : 1.03,
-            ease: "none",
-            scrollTrigger: {
-              trigger: sectionRef.current,
-              start: "top bottom",
-              end: "bottom top",
-              scrub: true,
-            },
-          },
+          { scale: 1.08, ease: "none" },
+          0,
         );
       }
 
       if (trackMotionRef.current) {
-        const shiftPx = tier === "high" ? 18 : 10;
-        gsap.fromTo(
+        pinnedTl.fromTo(
           trackMotionRef.current,
-          { x: shiftPx },
+          { x: 194 },
+          { x: -194, ease: "none" },
+          0,
+        );
+      }
+
+      polaroidRefs.current.forEach((node, index) => {
+        const photo = CHILDHOOD_PHOTOS[index];
+        if (!node || !photo) {
+          return;
+        }
+        const [r0, r1, r2, r3] = photo.swayKeyframes;
+        pinnedTl.fromTo(
+          node,
+          { rotation: r0 },
           {
-            x: -shiftPx,
-            ease: "none",
-            scrollTrigger: {
-              trigger: sectionRef.current,
-              start: "top bottom",
-              end: "bottom top",
-              scrub: true,
-              onUpdate: (self) => {
-                const rawDelta = self.getVelocity() / 420;
-                const clampedDelta = gsap.utils.clamp(-4, 4, rawDelta);
-
-                polaroidRefs.current.forEach((node, index) => {
-                  if (!node) {
-                    return;
-                  }
-                  const photo = CHILDHOOD_PHOTOS[index];
-                  if (!photo) {
-                    return;
-                  }
-                  const targetAngle = gsap.utils.clamp(
-                    -4,
-                    4,
-                    photo.baseTiltDeg + clampedDelta * (tier === "high" ? 1 : 0.55),
-                  );
-                  gsap.to(node, {
-                    rotation: targetAngle,
-                    duration: 0.45,
-                    ease: "power2.out",
-                    overwrite: "auto",
-                  });
-                });
-
-                if (swayResetTimerRef.current !== null) {
-                  window.clearTimeout(swayResetTimerRef.current);
-                }
-                swayResetTimerRef.current = window.setTimeout(() => {
-                  polaroidRefs.current.forEach((node, index) => {
-                    if (!node) {
-                      return;
-                    }
-                    const photo = CHILDHOOD_PHOTOS[index];
-                    if (!photo) {
-                      return;
-                    }
-                    gsap.to(node, {
-                      rotation: photo.baseTiltDeg,
-                      duration: 0.7,
-                      ease: "sine.out",
-                      overwrite: "auto",
-                    });
-                  });
-                }, 140);
-              },
-            },
+            keyframes: [
+              { rotation: r1, duration: 0.34, ease: "sine.inOut" },
+              { rotation: r2, duration: 0.34, ease: "sine.inOut" },
+              { rotation: r3, duration: 0.32, ease: "sine.out" },
+            ],
           },
+          0,
+        );
+      });
+
+      // Phase 3: Subtle recede, header fade & dim while Scene 3 reveals progressively over Scene 2
+      const exitTl = gsap.timeline({
+        scrollTrigger: {
+          trigger: sectionRef.current,
+          start: () => `top+=${Math.round(window.innerHeight * 1.2)} top`,
+          end: "bottom bottom",
+          scrub: 0.8,
+        },
+      });
+
+      if (innerRef.current) {
+        exitTl.fromTo(
+          innerRef.current,
+          { scale: 1 },
+          { scale: 0.95, ease: "none" },
+          0,
+        );
+      }
+
+      if (headerRef.current) {
+        exitTl.to(
+          headerRef.current,
+          { opacity: 0, y: -24, ease: "none" },
+          0,
+        );
+      }
+
+      if (exitScrimRef.current) {
+        exitTl.fromTo(
+          exitScrimRef.current,
+          { opacity: 0 },
+          { opacity: 0.42, ease: "none" },
+          0,
         );
       }
     },
-    { scope: sectionRef, dependencies: [tier] },
+    { scope: sectionRef, dependencies: [isScrollDriven] },
   );
-
-  const handleHorizontalScroll = () => {
-    const scroller = scrollerRef.current;
-    if (!scroller || tier === "fallback") {
-      return;
-    }
-
-    const deltaX = scroller.scrollLeft - lastScrollLeftRef.current;
-    lastScrollLeftRef.current = scroller.scrollLeft;
-
-    const swing = gsap.utils.clamp(-4, 4, -deltaX * 0.24);
-
-    polaroidRefs.current.forEach((node, index) => {
-      if (!node) {
-        return;
-      }
-      const photo = CHILDHOOD_PHOTOS[index];
-      if (!photo) {
-        return;
-      }
-      const angle = gsap.utils.clamp(-4, 4, photo.baseTiltDeg + swing);
-      gsap.to(node, {
-        rotation: angle,
-        duration: 0.28,
-        ease: "power2.out",
-        overwrite: "auto",
-      });
-    });
-
-    if (swayResetTimerRef.current !== null) {
-      window.clearTimeout(swayResetTimerRef.current);
-    }
-    swayResetTimerRef.current = window.setTimeout(() => {
-      polaroidRefs.current.forEach((node, index) => {
-        if (!node) {
-          return;
-        }
-        const photo = CHILDHOOD_PHOTOS[index];
-        if (!photo) {
-          return;
-        }
-        gsap.to(node, {
-          rotation: photo.baseTiltDeg,
-          duration: 0.65,
-          ease: "sine.out",
-          overwrite: "auto",
-        });
-      });
-    }, 120);
-  };
 
   const handleSelectPhoto = (index: number) => {
     setFocusedIndex((prev) => (prev === index ? null : index));
-    const node = polaroidRefs.current[index];
-    if (node) {
-      node.scrollIntoView({
-        behavior: tier === "fallback" ? "auto" : "smooth",
-        block: "nearest",
-        inline: "center",
-      });
-    }
   };
 
   return (
@@ -282,142 +244,222 @@ export function SceneMemories() {
       id="escena-recuerdos"
       ref={sectionRef}
       aria-label="A través de los años"
-      className="relative h-dvh w-full overflow-hidden bg-champagne"
+      className={`relative z-20 w-full touch-pan-y ${
+        isScrollDriven ? "-mt-[100dvh] h-[320dvh]" : "h-dvh"
+      }`}
     >
       <div
-        ref={bgRef}
-        className="absolute inset-0 h-full w-full will-change-transform"
+        ref={stageRef}
+        className={`scene-feather-top ${
+          isScrollDriven ? "sticky top-0" : "relative"
+        } h-dvh w-full overflow-hidden bg-champagne touch-pan-y`}
       >
-        <Image
-          src="/mobile/bg-scene2-colonnade.webp"
-          alt="Corredor de columnas de piedra, hojas de olivo y cortina traslúcida"
-          fill
-          sizes="(max-width: 430px) 100vw, 430px"
-          className="object-cover object-center select-none"
-        />
-      </div>
-
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[46%] bg-gradient-to-b from-ivory/48 via-ivory/22 to-transparent"
-      />
-
-      <div className="relative z-10 flex h-full w-full flex-col items-center justify-between pt-[12.5dvh] pb-[15.5dvh]">
-        <header className="flex flex-col items-center px-6 text-center">
-          <h2 className="font-display text-[clamp(2.55rem,11.2vw,3.15rem)] font-normal leading-[1.03] tracking-[-0.01em] text-ebony">
-            A través
-            <br />
-            de los años
-          </h2>
-          <GoldDivider className="mt-4" lineWidthClass="w-[62px]" />
-        </header>
-
-        <div className="relative flex w-full flex-col items-center">
+        <div
+          ref={innerRef}
+          className="relative h-full w-full origin-center will-change-transform"
+        >
           <div
-            ref={scrollerRef}
-            data-lenis-prevent-horizontal
-            onScroll={handleHorizontalScroll}
-            className="no-scrollbar w-full overflow-x-auto overflow-y-visible snap-x snap-mandatory py-4"
+            ref={bgRef}
+            className="absolute inset-0 h-full w-full will-change-transform"
           >
-            <div
-              ref={trackMotionRef}
-              className="relative mx-auto w-[412px] will-change-transform"
+            <Image
+              src="/mobile/bg-scene2-colonnade.webp"
+              alt="Corredor de columnas de piedra, hojas de olivo y cortina traslúcida"
+              fill
+              loading="eager"
+              sizes="(max-width: 430px) 100vw, 430px"
+              className="object-cover object-center select-none"
+            />
+          </div>
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 z-[5] h-[48%] bg-gradient-to-b from-ivory/52 via-ivory/22 to-transparent"
+          />
+
+          <div className="relative z-10 flex h-full w-full flex-col items-center justify-between pt-[12dvh] pb-[14dvh] touch-pan-y">
+            <header
+              ref={headerRef}
+              className="flex flex-col items-center px-6 text-center will-change-transform"
             >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 412 58"
-                preserveAspectRatio="none"
-                className="pointer-events-none absolute top-0 left-0 z-10 h-[58px] w-[412px] overflow-visible"
-              >
-                <defs>
-                  <linearGradient
-                    id="goldenCordGradient"
-                    x1="0%"
-                    y1="0%"
-                    x2="100%"
-                    y2="0%"
+              <h2 className="font-display text-[clamp(2.55rem,11.2vw,3.15rem)] font-normal leading-[1.03] tracking-[-0.01em] text-ebony">
+                A través
+                <br />
+                de los años
+              </h2>
+              <GoldDivider className="mt-4" lineWidthClass="w-[62px]" />
+            </header>
+
+            <div className="relative flex w-full flex-col items-center overflow-hidden py-4 touch-pan-y">
+              {isScrollDriven ? (
+                <div className="relative h-[304px] w-full touch-pan-y">
+                  <div
+                    ref={trackMotionRef}
+                    className="absolute top-0 left-1/2 -ml-[305px] w-[610px] will-change-transform touch-pan-y"
                   >
-                    <stop offset="0%" stopColor="#9B7734" />
-                    <stop offset="28%" stopColor="#D7B97B" />
-                    <stop offset="50%" stopColor="#C6A464" />
-                    <stop offset="72%" stopColor="#D7B97B" />
-                    <stop offset="100%" stopColor="#9B7734" />
-                  </linearGradient>
-                </defs>
-                <path
-                  d="M -24 6 Q 206 44 436 6"
-                  fill="none"
-                  stroke="#5C4115"
-                  strokeOpacity="0.3"
-                  strokeWidth="3"
-                  transform="translate(0, 1.5)"
-                />
-                <path
-                  d="M -24 6 Q 206 44 436 6"
-                  fill="none"
-                  stroke="url(#goldenCordGradient)"
-                  strokeWidth="2.1"
-                  strokeLinecap="round"
-                />
-              </svg>
-
-              <div className="relative flex items-start justify-center gap-[10px] px-[25px]">
-                {CHILDHOOD_PHOTOS.map((photo, index) => {
-                  const isFocused = focusedIndex === index;
-
-                  return (
-                    <button
-                      key={photo.id}
-                      id={photo.id}
-                      type="button"
-                      ref={(el) => {
-                        polaroidRefs.current[index] = el;
-                      }}
-                      onClick={() => handleSelectPhoto(index)}
-                      aria-pressed={isFocused}
-                      style={{
-                        marginTop: `${photo.hangOffsetPx}px`,
-                        transform: `rotate(${photo.baseTiltDeg}deg)`,
-                        transformOrigin: "50% 0%",
-                      }}
-                      className={`group relative flex w-[114px] shrink-0 snap-center cursor-pointer flex-col items-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-antique ${
-                        isFocused ? "z-30" : "z-10"
-                      }`}
-                    >
-                      <BrassClip />
-
-                      <div
-                        className={`w-full drop-shadow-[0_10px_18px_rgba(35,29,24,0.28)] transition-transform duration-300 ${
-                          isFocused ? "scale-[1.1]" : "group-hover:scale-[1.03]"
-                        }`}
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 610 64"
+                    preserveAspectRatio="none"
+                    className="pointer-events-none absolute top-0 left-0 z-10 h-[64px] w-[610px] overflow-visible"
+                  >
+                    <defs>
+                      <linearGradient
+                        id="goldenCordGradient"
+                        x1="0%"
+                        y1="0%"
+                        x2="100%"
+                        y2="0%"
                       >
-                        <div className="polaroid-deckled w-full bg-[#F2E9D8] p-[6px] pb-[19px]">
-                          <div className="relative aspect-[4/5] w-full overflow-hidden border border-gold-champagne/35 bg-[#E6DAC5]">
-                            <Image
-                              src={photo.src}
-                              alt={photo.alt}
-                              fill
-                              sizes="130px"
-                              className="object-cover object-center select-none"
-                            />
+                        <stop offset="0%" stopColor="#9B7734" />
+                        <stop offset="28%" stopColor="#D7B97B" />
+                        <stop offset="50%" stopColor="#C6A464" />
+                        <stop offset="72%" stopColor="#D7B97B" />
+                        <stop offset="100%" stopColor="#9B7734" />
+                      </linearGradient>
+                    </defs>
+                    <path
+                      d="M -260 2 Q 305 64 870 2"
+                      fill="none"
+                      stroke="#5C4115"
+                      strokeOpacity="0.32"
+                      strokeWidth="3.2"
+                      transform="translate(0, 1.5)"
+                    />
+                    <path
+                      d="M -260 2 Q 305 64 870 2"
+                      fill="none"
+                      stroke="url(#goldenCordGradient)"
+                      strokeWidth="2.3"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+
+                  <div className="relative flex items-start justify-center gap-[26px] px-[26px] touch-pan-y">
+                    {CHILDHOOD_PHOTOS.map((photo, index) => {
+                      const isFocused = focusedIndex === index;
+
+                      return (
+                        <button
+                          key={photo.id}
+                          id={photo.id}
+                          type="button"
+                          ref={(el) => {
+                            polaroidRefs.current[index] = el;
+                          }}
+                          onClick={() => handleSelectPhoto(index)}
+                          aria-pressed={isFocused}
+                          style={{
+                            marginTop: `${photo.hangOffsetPx}px`,
+                            transformOrigin: "50% 0%",
+                          }}
+                          className={`group relative flex w-[168px] shrink-0 cursor-pointer flex-col items-center will-change-transform touch-pan-y focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-antique ${
+                            isFocused ? "z-30" : "z-10"
+                          }`}
+                        >
+                          <BrassClip />
+
+                          <div
+                            className={`w-full drop-shadow-[0_14px_22px_rgba(35,29,24,0.3)] transition-transform duration-300 ${
+                              isFocused
+                                ? "scale-[1.07]"
+                                : "group-hover:scale-[1.02]"
+                            }`}
+                          >
+                            <div className="polaroid-deckled w-full bg-[#F2E9D8] p-[8px] pb-[24px]">
+                              <div className="relative aspect-[4/5] w-full overflow-hidden border border-gold-champagne/35 bg-[#E6DAC5]">
+                                <Image
+                                  src={photo.src}
+                                  alt={photo.alt}
+                                  fill
+                                  loading="eager"
+                                  sizes="180px"
+                                  className="object-cover object-center select-none"
+                                />
+                              </div>
+                            </div>
                           </div>
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="relative mx-auto w-full max-w-[384px] px-3">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 384 54"
+                    preserveAspectRatio="none"
+                    className="pointer-events-none absolute top-0 left-0 z-10 h-[54px] w-full overflow-visible"
+                  >
+                    <path
+                      d="M -16 8 Q 192 42 400 8"
+                      fill="none"
+                      stroke="#C6A464"
+                      strokeWidth="2.1"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+
+                  <div className="relative flex items-start justify-center gap-[10px]">
+                    {CHILDHOOD_PHOTOS.map((photo, index) => {
+                      const isFocused = focusedIndex === index;
+
+                      return (
+                        <button
+                          key={photo.id}
+                          id={photo.id}
+                          type="button"
+                          onClick={() => handleSelectPhoto(index)}
+                          aria-pressed={isFocused}
+                          style={{
+                            marginTop: `${photo.fallbackHangOffsetPx}px`,
+                            transform: `rotate(${photo.baseTiltDeg}deg)`,
+                            transformOrigin: "50% 0%",
+                          }}
+                          className={`relative flex w-[110px] shrink-0 cursor-pointer flex-col items-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-antique ${
+                            isFocused ? "z-30" : "z-10"
+                          }`}
+                        >
+                          <BrassClip />
+                          <div className="w-full drop-shadow-[0_10px_16px_rgba(35,29,24,0.26)]">
+                            <div className="polaroid-deckled w-full bg-[#F2E9D8] p-[6px] pb-[18px]">
+                              <div className="relative aspect-[4/5] w-full overflow-hidden border border-gold-champagne/35 bg-[#E6DAC5]">
+                                <Image
+                                  src={photo.src}
+                                  alt={photo.alt}
+                                  fill
+                                  loading="eager"
+                                  sizes="120px"
+                                  className="object-cover object-center select-none"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <p
+                aria-live="polite"
+                className={`mt-3 min-h-[20px] px-6 text-center font-display text-[15px] italic tracking-[0.01em] text-ebony transition-opacity duration-300 ${
+                  focusedIndex !== null ? "opacity-100" : "opacity-0"
+                }`}
+              >
+                Recuerdos de una historia que hoy florece
+              </p>
             </div>
           </div>
 
-          <p
-            aria-live="polite"
-            className={`mt-2 min-h-[20px] px-6 text-center font-display text-[15px] italic tracking-[0.01em] text-ebony transition-opacity duration-300 ${
-              focusedIndex !== null ? "opacity-100" : "opacity-0"
-            }`}
-          >
-            Recuerdos de una historia que hoy florece
-          </p>
+          <div
+            ref={exitScrimRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-30 bg-[#1F1812] opacity-0 will-change-opacity"
+          />
         </div>
       </div>
     </section>

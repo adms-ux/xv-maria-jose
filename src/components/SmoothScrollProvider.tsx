@@ -16,6 +16,7 @@ import { useQualityTier, type QualityTier } from "@/hooks/useQualityTier";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
+  ScrollTrigger.config({ ignoreMobileResize: true });
 }
 
 export interface ScrollToOptions {
@@ -32,7 +33,7 @@ export interface SmoothScrollContextValue {
 }
 
 const SmoothScrollContext = createContext<SmoothScrollContextValue>({
-  tier: "fallback",
+  tier: "medium",
   scrollTo: () => {},
 });
 
@@ -58,9 +59,9 @@ export function SmoothScrollProvider({ children }: SmoothScrollProviderProps) {
 
     const lenis = new Lenis({
       autoRaf: false,
-      lerp: tier === "high" ? 0.1 : 0.14,
+      lerp: tier === "high" ? 0.09 : 0.12,
       smoothWheel: true,
-      touchMultiplier: tier === "high" ? 1.2 : 1.0,
+      syncTouch: false,
     });
 
     lenisRef.current = lenis;
@@ -76,9 +77,13 @@ export function SmoothScrollProvider({ children }: SmoothScrollProviderProps) {
     lenis.on("scroll", handleScroll);
     gsap.ticker.add(handleTick);
     gsap.ticker.lagSmoothing(0);
-    ScrollTrigger.refresh();
+
+    const refreshId = window.requestAnimationFrame(() => {
+      ScrollTrigger.refresh();
+    });
 
     return () => {
+      window.cancelAnimationFrame(refreshId);
       gsap.ticker.remove(handleTick);
       gsap.ticker.lagSmoothing(1000, 16);
       lenis.off("scroll", handleScroll);
@@ -98,7 +103,7 @@ export function SmoothScrollProvider({ children }: SmoothScrollProviderProps) {
       if (lenis) {
         lenis.scrollTo(target, {
           offset,
-          duration: options?.duration ?? (tier === "high" ? 1.2 : 0.8),
+          duration: options?.duration ?? (tier === "high" ? 1.2 : 0.9),
         });
         return;
       }

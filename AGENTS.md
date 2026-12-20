@@ -34,9 +34,9 @@ npm run build
 
 Toda animacion y reproduccion multimedia debe respetar el nivel detectado por `src/hooks/useQualityTier.ts`:
 
-- **High:** loops `.mp4` silenciosos hacia adelante + Parallax 2.5D + Lenis y GSAP ScrollTrigger sincronizados.
-- **Medium:** movimiento acotado y transiciones ligeras.
-- **Fallback elegante:** activado en celulares de gama baja, equipos antiguos (`navigator.hardwareConcurrency <= 4` o `navigator.deviceMemory <= 4`), ahorro de datos (`navigator.connection?.saveData`), conexiones muy lentas (`2g`/`slow-2g`) o preferencia `prefers-reduced-motion: reduce`. En este nivel se omiten los `.mp4` y animaciones pesadas para mostrar `hero-poster.webp`, `closing-poster.webp`, carrusel tactil nativo y todos los CTAs 100% operativos.
+- **High:** loops `.mp4` silenciosos hacia adelante + Parallax 2.5D + Lenis y GSAP ScrollTrigger sincronizados (`scrub: 0.8`).
+- **Medium:** loops `.mp4` silenciosos hacia adelante + Parallax 2.5D + Lenis y GSAP ScrollTrigger sincronizados (`scrub: 0.8`) en celulares y equipos estandar (`hardwareConcurrency <= 4`, `deviceMemory <= 4` o red `3g`).
+- **Fallback elegante:** reservado exclusivamente para `prefers-reduced-motion: reduce` o `navigator.connection?.saveData === true`. En este nivel se omiten los `.mp4` y animaciones pesadas para mostrar `hero-poster.webp`, `closing-poster.webp`, las 3 Polaroids visibles sin bloqueo de scroll y todos los CTAs 100% operativos.
 
 ## Reglas de Scroll y Animaciones
 
